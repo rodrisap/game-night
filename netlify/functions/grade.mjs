@@ -14,7 +14,8 @@ export default async (req) => {
   const player = cleanPlayer(body.player);
   const slot = Number(body.slot);
   const answer = String(body.answer || "").trim().slice(0, 60);
-  if (!mode || !day || !player || !answer || ![0, 1, 2].includes(slot)) {
+  const timeUp = body.timeUp === true;
+  if (!mode || !day || !player || (!answer && !timeUp) || ![0, 1, 2].includes(slot)) {
     return reply({ error: "Missing or bad information" }, 400);
   }
 
@@ -25,7 +26,9 @@ export default async (req) => {
   const already = result.answers.find((a) => a.slot === slot);
   if (already) return reply({ ...already, alreadyAnswered: true });
 
-  const match = findAnswer(category, answer);
+  const match = timeUp ? null : findAnswer(category, answer);
+  // A wrong answer can be retried until the 25 seconds run out, so it isn't saved.
+  if (!match && !timeUp) return reply({ slot, category, answer, valid: false, retry: true, comment: commentFor(null, mode) });
   const popularity = match ? match.popularity : 0;
   const maxPop = maxPopularity(category);
   let score = 0;
@@ -36,10 +39,10 @@ export default async (req) => {
   }
 
   const entry = {
-    slot, category, answer,
+    slot, category, answer: answer || "(no answer)",
     canonical: match ? match.answer : answer,
     valid: Boolean(match), popularity, score, rank: rankOf(category, match),
-    comment: commentFor(match, mode),
+    comment: timeUp ? "Time's up! ⏰" : commentFor(match, mode),
   };
   result.answers.push(entry);
   result.answers.sort((a, b) => a.slot - b.slot);

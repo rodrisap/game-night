@@ -17,7 +17,7 @@
     <div id="after"></div>
   </main>
   <script type="module">
-    import { setupPage, GAMES, api, today, markPlayed, getPlayer, el } from "./js/common.js";
+    import { setupPage, GAMES, api, today, markPlayed, getPlayer, el, countdown } from "./js/common.js";
     import { evolutionPanel, skyPanel } from "./js/mascots.js";
 
     const mode = new URLSearchParams(location.search).get("mode") === "common" ? "common" : "rare";
@@ -26,7 +26,7 @@
     document.title = `${game.name} · Game Night`;
     document.getElementById("title").textContent = `${game.emoji} ${game.name}`;
     document.getElementById("blurb").textContent = game.blurb +
-      (mode === "rare" ? " But it has to be a real answer, or you get 0!" : " Think like everybody else!");
+      (mode === "rare" ? " You have 25 seconds per category and can keep trying until you hit a real answer." : " You have 25 seconds per category and can keep trying. Think like everybody else!");
 
     const player = setupPage();
     const { categories: todays } = await api(`/api/today?mode=${mode}&day=${today}`);
@@ -66,20 +66,31 @@
         if (i < 2) box.append(el("button", { onclick: () => { current = i + 1; render(); } }, "Next category →"));
       } else {
         const input = el("input", { type: "text", maxlength: "60", placeholder: "Type your answer…" });
-        const err = el("p", { class: "error" });
+        const err = el("p", { class: "error", style: "margin:0" });
+        const tries = el("div", { class: "tries" });
         const btn = el("button", { type: "submit" }, "Submit");
-        box.append(el("form", { class: "row", onsubmit: async (e) => {
-          e.preventDefault();
-          if (!input.value.trim()) return;
-          btn.disabled = true; input.disabled = true; btn.textContent = "Checking…"; err.textContent = "";
+        let busy = false, finished = false;
+        async function send(timeUp) {
+          if (finished) return;
+          busy = true; btn.disabled = true; btn.textContent = "Checking…"; err.textContent = "";
           try {
-            answers[i] = await api("/api/grade", { mode, day: today, player, slot: i, answer: input.value });
-            lastAnswer = answers[i];
-            render();
-          } catch (ex) {
-            err.textContent = ex.message; btn.disabled = false; input.disabled = false; btn.textContent = "Submit";
-          }
-        } }, input, btn), err);
+            const r = await api("/api/grade", { mode, day: today, player, slot: i, answer: input.value, timeUp });
+            if (r.retry && !timeUp) {
+              tries.append(el("span", {}, input.value));
+              err.textContent = "Not on the list. Try again, quick!";
+              input.value = ""; input.classList.remove("shake"); void input.offsetWidth; input.classList.add("shake");
+            } else {
+              finished = true; timer.stop();
+              answers[i] = r; lastAnswer = r; render(); return;
+            }
+          } catch (ex) { err.textContent = ex.message; }
+          busy = false; btn.disabled = false; btn.textContent = "Submit"; input.focus();
+        }
+        const timer = countdown(25, () => { input.disabled = true; send(true); });
+        box.append(timer, el("form", { class: "row", onsubmit: (e) => {
+          e.preventDefault();
+          if (!busy && input.value.trim()) send(false);
+        } }, input, btn), err, tries);
         setTimeout(() => input.focus(), 50);
       }
       return box;

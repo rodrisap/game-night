@@ -118,3 +118,65 @@ th { color: var(--muted); font-size: .85rem; text-transform: uppercase; letter-s
 .plane.zoom { animation: zoomy .5s ease-in-out 2; }
 @keyframes zoomy { 50% { transform: translateY(-8px) rotate(-8deg); } }
 .flight-caption { position: absolute; left: 12px; top: 10px; font: 600 .95rem "Fredoka", sans-serif; }
+
+/* 25-second countdown */
+.timer { display: flex; align-items: center; gap: 10px; }
+.timer-bar { flex: 1; height: 12px; background: var(--line); border-radius: 999px; overflow: hidden; }
+.timer-fill { height: 100%; background: var(--accent); border-radius: 999px; }
+.timer-label { font: 700 1.1rem "Fredoka", sans-serif; min-width: 3ch; text-align: right; }
+.timer.hurry .timer-fill { background: var(--bad); }
+.timer.hurry .timer-label { color: var(--bad); animation: pop .5s infinite; }
+.tries { display: flex; flex-wrap: wrap; gap: 6px; }
+.tries span { background: #fbe1e1; color: var(--bad); border-radius: 999px; padding: 2px 10px; font-weight: 700; font-size: .9rem; text-decoration: line-through; }
+
+/* ---------- Character animations ---------- */
+.shake { animation: shake .35s; }
+@keyframes shake { 25% { transform: translateX(-8px); } 50% { transform: translateX(8px); } 75% { transform: translateX(-4px); } }
+
+/* Long Shot animal: walks back and forth, hops when you score, transforms when it evolves */
+.evo-stage { position: relative; height: 110px; overflow: hidden; }
+.evo-walk { position: absolute; left: 50%; bottom: 0; animation: patrol 6s ease-in-out infinite; }
+@keyframes patrol { 0% { transform: translateX(-140px); } 45% { transform: translateX(80px); } 50% { transform: translateX(80px) scaleX(-1); } 95% { transform: translateX(-140px) scaleX(-1); } 100% { transform: translateX(-140px); } }
+.evo-big { animation: step .5s ease-in-out infinite alternate; transform-origin: bottom center; }
+@keyframes step { from { transform: translateY(0) rotate(-4deg); } to { transform: translateY(-6px) rotate(4deg); } }
+.evo-big.happy { animation: hop .45s ease-out 3; }
+@keyframes hop { 50% { transform: translateY(-30px) scale(1.1); } }
+.sparkles { position: absolute; left: 50%; top: 50%; pointer-events: none; }
+.sparkles span { position: absolute; font-size: 1.6rem; opacity: 0; }
+.sparkles.burst span { animation: burst 1.1s ease-out; }
+@keyframes burst { 0% { opacity: 1; transform: rotate(var(--a)) translateY(0) scale(.5); } 100% { opacity: 0; transform: rotate(var(--a)) translateY(-90px) scale(1.4); } }
+
+/* Hive Mind Grumble: hovers, blinks, wiggles spikes, kicks feet, leaves a trail when flying */
+.grumble svg { animation: hover 1.6s ease-in-out infinite; }
+@keyframes hover { 50% { transform: translateY(-6px) rotate(2deg); } }
+.g-eyes { transform-box: fill-box; transform-origin: center; animation: blink 4s infinite; }
+@keyframes blink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(.1); } }
+.g-pupil { animation: look 5s ease-in-out infinite; }
+@keyframes look { 0%, 40% { transform: translate(0, 0); } 50%, 70% { transform: translate(-3px, -2px); } 80% { transform: translate(2px, 1px); } }
+.g-spikes { transform-box: fill-box; transform-origin: bottom center; animation: spikes 1.2s ease-in-out infinite alternate; }
+@keyframes spikes { to { transform: scaleY(1.08); } }
+.g-foot { transform-box: fill-box; transform-origin: top center; }
+.flyer.moving .g-foot.l { animation: kick .2s infinite alternate; }
+.flyer.moving .g-foot.r { animation: kick .2s infinite alternate-reverse; }
+@keyframes kick { from { transform: rotate(25deg); } to { transform: rotate(-25deg); } }
+.ride.jetpack, .ride.rocket { animation: flame .12s infinite alternate; }
+@keyframes flame { to { filter: brightness(1.4); scale: 1.15; } }
+.ride.balloon { animation: sway 1.4s ease-in-out infinite alternate; transform-origin: bottom center; }
+@keyframes sway { from { rotate: -10deg; } to { rotate: 10deg; } }
+.trail { position: absolute; left: 50%; top: 100%; width: 10px; height: 0; transform: translateX(-50%); background: linear-gradient(rgba(255,255,255,.9), rgba(255,255,255,0)); border-radius: 10px; }
+.flyer.moving .trail { animation: trail 1.8s ease-out; }
+@keyframes trail { 0% { height: 0; opacity: 1; } 60% { height: 160px; opacity: .9; } 100% { height: 200px; opacity: 0; } }
+
+/* Flag Frenzy: the flag waves all the time */
+.pennant { animation: flutter 1s ease-in-out infinite; transform-origin: left bottom; }
+@keyframes flutter { 50% { transform: skewY(-8deg) scaleX(1.06); } }
+.polebox::before, .polebox::after { content: "☁️"; position: absolute; top: 20px; font-size: 1.8rem; opacity: .8; animation: drift2 24s linear infinite; }
+.polebox::after { top: 60px; animation-delay: -12s; }
+@keyframes drift2 { from { left: -10%; } to { left: 105%; } }
+
+/* Globe Drop: the plane bobs and clouds fly by */
+.plane { animation: planebob 1.4s ease-in-out infinite; }
+@keyframes planebob { 50% { transform: translateY(-6px) rotate(-4deg); } }
+.flight::before, .flight::after { content: "☁️"; position: absolute; top: 14px; font-size: 1.6rem; opacity: .7; animation: drift3 10s linear infinite; }
+.flight::after { top: 70px; animation-delay: -5s; }
+@keyframes drift3 { from { left: 105%; } to { left: -10%; } }

@@ -115,3 +115,22 @@ export async function finishGame(game, total, max, details) {
   }
   return box;
 }
+
+// A countdown bar. Calls onDone when time runs out. Returns an element with .stop().
+export function countdown(seconds, onDone) {
+  const fill = el("div", { class: "timer-fill" });
+  const label = el("span", { class: "timer-label" }, `${seconds}s`);
+  const box = el("div", { class: "timer" }, el("div", { class: "timer-bar" }, fill), label);
+  const end = Date.now() + seconds * 1000;
+  const tick = () => {
+    const left = Math.max(0, end - Date.now());
+    fill.style.width = `${(left / (seconds * 1000)) * 100}%`;
+    label.textContent = `${Math.ceil(left / 1000)}s`;
+    box.classList.toggle("hurry", left < 8000);
+    if (left <= 0) { box.stop(); onDone(); }
+  };
+  const id = setInterval(tick, 100);
+  box.stop = () => clearInterval(id);
+  tick();
+  return box;
+}

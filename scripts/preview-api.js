@@ -22,16 +22,17 @@ export async function handle(path, body) {
     return { categories: dailyCategories(CATEGORY_NAMES, url.searchParams.get("day"), url.searchParams.get("mode")) };
   }
   if (url.pathname.endsWith("/api/grade")) {
-    const { mode, day, player, slot, answer } = body;
+    const { mode, day, player, slot, answer, timeUp } = body;
     const category = dailyCategories(CATEGORY_NAMES, day, mode)[slot];
     const key = `${mode}/${day}/${pk(player)}`;
     const result = db.results[key] ??= { player, answers: [], total: 0 };
     const old = result.answers.find((a) => a.slot === slot);
     if (old) return old;
-    const match = findAnswer(category, answer);
+    const match = timeUp ? null : findAnswer(category, answer);
+    if (!match && !timeUp) return { slot, category, answer, valid: false, retry: true, comment: commentFor(null, mode) };
     const popularity = match ? match.popularity : 0, maxPop = maxPopularity(category);
     const score = !match ? 0 : mode === "rare" ? Math.max(5, Math.round(100 * (1 - popularity / maxPop))) : Math.max(1, Math.round((100 * popularity) / maxPop));
-    const entry = { slot, category, answer, canonical: match ? match.answer : answer, valid: !!match, popularity, score, rank: rankOf(category, match), comment: commentFor(match, mode) };
+    const entry = { slot, category, answer: answer || "(no answer)", canonical: match ? match.answer : answer, valid: !!match, popularity, score, rank: rankOf(category, match), comment: timeUp ? "Time's up! ⏰" : commentFor(match, mode) };
     result.answers.push(entry); result.answers.sort((a, b) => a.slot - b.slot);
     result.total = result.answers.reduce((s, a) => s + a.score, 0);
     if (result.answers.length === 3) addTotals(db, mode, player, result.total);

@@ -22,11 +22,11 @@
 <body data-game="flags">
   <main>
     <h1>🚩 Flag Frenzy</h1>
-    <p class="sub">Ten flags. Type the country's name. Each flag is worth 10 points, and every clue you open costs points.</p>
+    <p class="sub">Ten flags, 25 seconds each. Type the country's name, as many tries as you want. Each flag is worth 10 points, and every clue you open costs points.</p>
     <div id="game"></div>
   </main>
   <script type="module">
-    import { setupPage, el, alreadyPlayedBox, finishGame, seedDay, practice } from "./js/common.js";
+    import { setupPage, el, alreadyPlayedBox, finishGame, seedDay, practice, countdown } from "./js/common.js";
     import { pickDaily } from "./js/daily.js";
     import { answerKey, bestMatch } from "./js/match.js";
     import { FLAG_SET } from "./js/config.js";
@@ -83,19 +83,22 @@
           return row;
         });
         const next = el("button", { style: "display:none;width:100%", onclick: () => { i++; show(); } }, i === 9 ? "See my score" : "Next flag →");
-        function end(got) {
+        function end(got, timeUp) {
+          if (finished) return;
           finished = true;
+          timer.stop();
           const p = got ? worth : 0;
           total += p;
           pole.update(total, p, c.name);
           details.push(`${c.name}: ${got ? `✓ (${opened} clue${opened === 1 ? "" : "s"})` : "✗"}`);
           form.replaceWith(el("div", { class: "row", style: "justify-content:space-between" },
-            el("div", {}, el("div", { class: "big" }, c.name), el("span", { class: `pill ${got ? "good" : "bad"}` }, got ? (opened ? `Got it with ${opened} clue${opened === 1 ? "" : "s"}` : "No clues needed! 🧠") : "Skipped")),
+            el("div", {}, el("div", { class: "big" }, c.name), el("span", { class: `pill ${got ? "good" : "bad"}` }, got ? (opened ? `Got it with ${opened} clue${opened === 1 ? "" : "s"}` : "No clues needed! 🧠") : timeUp ? "Time's up! ⏰" : "Skipped")),
             el("div", { class: "score pop" }, `+${p}`)));
           clueRows.forEach((r) => r.querySelector("button")?.remove());
           next.style.display = "block";
           next.focus();
         }
+        const timer = countdown(25, () => end(false, true));
         const form = el("form", { class: "stack", onsubmit: (e) => {
           e.preventDefault();
           if (!input.value.trim()) return;
@@ -108,7 +111,7 @@
           el("div", { class: "row", style: "justify-content:space-between" }, el("span", { class: "muted" }, `Flag ${i + 1} of 10${practice ? " · practice" : ""}`), el("b", {}, `${total} pts`)),
           el("div", { class: "progress" }, el("div", { style: `width:${(i / 10) * 100}%;background:var(--accent)` })),
           el("div", { class: "flagwrap" }, el("img", { class: "flag", src: `flags/${c.code}.svg`, alt: "Which country's flag is this?" }), el("div", { style: "text-align:center" }, worthEl)),
-          el("div", { class: "clues" }, clueRows), form, next));
+          timer, el("div", { class: "clues" }, clueRows), form, next));
         input.focus();
       }
       show();
