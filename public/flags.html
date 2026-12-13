@@ -4,58 +4,112 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Flag Frenzy · Game Night</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;700;800&display=swap" />
   <link rel="stylesheet" href="style.css" />
+  <style>
+    .flagwrap { background: linear-gradient(135deg, #ffe3e5, #fff3d6); border-radius: 18px; padding: 18px; }
+    .clues { display: grid; gap: 8px; }
+    .clue { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 14px; background: #fff4f4; border: 2px dashed #f4b6bb; font-weight: 700; }
+    .clue.open { background: #fff; border-style: solid; border-color: var(--accent); }
+    .clue button { padding: 8px 12px; font-size: .9rem; }
+    .worth { font: 700 1.1rem "Fredoka", sans-serif; }
+    .shake { animation: shake .35s; }
+    @keyframes shake { 25% { transform: translateX(-8px); } 50% { transform: translateX(8px); } 75% { transform: translateX(-4px); } }
+    .letters { font: 700 1.3rem "Fredoka", monospace; letter-spacing: .25em; }
+  </style>
 </head>
-<body>
+<body data-game="flags">
   <main>
     <h1>🚩 Flag Frenzy</h1>
-    <p class="sub">Ten flags. Pick the right country. 10 points each.</p>
+    <p class="sub">Ten flags. Type the country's name. Each flag is worth 10 points, and every clue you open costs points.</p>
     <div id="game"></div>
   </main>
   <script type="module">
     import { setupPage, el, alreadyPlayedBox, finishGame, seedDay, practice } from "./js/common.js";
-    import { pickDaily, seededRandom } from "./js/daily.js";
+    import { pickDaily } from "./js/daily.js";
+    import { answerKey, bestMatch } from "./js/match.js";
+    import { FLAG_SET } from "./js/config.js";
+    import { flagpolePanel } from "./js/mascots.js";
     setupPage();
     const box = document.getElementById("game");
     const done = alreadyPlayedBox("flags");
     if (done) { box.append(done); }
     else {
+      const ALIASES = {
+        us: ["usa", "united states of america", "america", "us"], gb: ["uk", "britain", "great britain", "england", "united kingdom"],
+        cd: ["congo", "democratic republic of the congo", "drc", "congo kinshasa"], cg: ["congo brazzaville", "republic of congo"],
+        kp: ["north korea", "dprk"], kr: ["south korea", "korea"], ru: ["russian federation"], cz: ["czech republic"],
+        ci: ["ivory coast", "cote divoire"], sz: ["swaziland"], mk: ["macedonia"], mm: ["burma"], nl: ["holland"],
+        ae: ["uae", "emirates"], cf: ["car"], la: ["lao"], bn: ["brunei darussalam"], tl: ["east timor"], va: ["vatican"],
+        es: ["espana"], de: ["deutschland"], mx: ["mejico"], tr: ["turkiye"], bs: ["bahamas"], gm: ["the gambia"],
+      };
       const geo = await (await fetch("data/countries.geojson")).json();
-      const countries = geo.features.map((f) => f.properties).filter((p) => p.code && p.code.length === 2 && p.continent !== "Antarctica");
+      const countries = geo.features.map((f) => f.properties).filter((p) => p.code && p.continent !== "Antarctica" && (!FLAG_SET || FLAG_SET.includes(p.code)))
+        .map((p) => ({ ...p, keys: [p.name, ...(ALIASES[p.code] || [])].map(answerKey) }));
       const round = pickDaily(countries, 10, `flags-${seedDay}`);
-      const rand = seededRandom(`flags-options-${seedDay}`);
+      const CLUES = [
+        { cost: 3, label: "Continent", show: (c) => c.continent },
+        { cost: 3, label: "First letter + length", show: (c) => `Starts with "${c.name[0]}", ${c.name.replace(/[^A-Za-z]/g, "").length} letters` },
+        { cost: 2, label: "Half the letters", show: (c) => c.name.split("").map((ch, k) => /[a-z]/i.test(ch) && k % 2 ? "_" : ch).join("") },
+      ];
       let i = 0, total = 0;
       const details = [];
-
-      function optionsFor(c) {
-        // Wrong options: mostly from the same continent, to make it fair but tricky.
-        const same = countries.filter((x) => x.continent === c.continent && x.code !== c.code);
-        const pool = same.length >= 3 ? same : countries.filter((x) => x.code !== c.code);
-        const wrong = pickDaily(pool, 3, `${seedDay}-${c.code}`);
-        const all = [c, ...wrong];
-        for (let k = all.length - 1; k > 0; k--) { const j = Math.floor(rand() * (k + 1)); [all[k], all[j]] = [all[j], all[k]]; }
-        return all;
-      }
+      const pole = flagpolePanel();
+      const stage = el("div", {});
+      box.append(pole, stage);
+      pole.update(0);
 
       function show() {
-        if (i >= round.length) { finishGame("flags", total, 100, details).then((b) => box.replaceChildren(b)); return; }
+        if (i >= round.length) { finishGame("flags", total, 100, details).then((b) => stage.replaceChildren(b)); return; }
         const c = round[i];
-        const opts = optionsFor(c);
-        const next = el("button", { style: "visibility:hidden;width:100%", onclick: () => { i++; show(); } }, i === 9 ? "See my score" : "Next flag →");
-        const buttons = opts.map((o) => el("button", { onclick: () => {
-          const right = o.code === c.code;
-          if (right) total += 10;
-          details.push(`${c.name}: ${right ? "✓" : `✗ (said ${o.name})`}`);
-          buttons.forEach((b, k) => { b.disabled = true; if (opts[k].code === c.code) b.classList.add("right"); });
-          if (!right) buttonsByCode[o.code].classList.add("wrong");
-          next.style.visibility = "visible";
-        } }, o.name));
-        const buttonsByCode = Object.fromEntries(opts.map((o, k) => [o.code, buttons[k]]));
-        box.replaceChildren(el("div", { class: "card stack" },
+        let worth = 10, opened = 0, finished = false;
+        const worthEl = el("span", { class: "worth" }, "Worth 10 pts");
+        const input = el("input", { type: "text", placeholder: "Type the country…", autocomplete: "off" });
+        const msg = el("p", { class: "muted", style: "margin:0;min-height:1.4em" });
+        const clueRows = CLUES.map((cl, k) => {
+          const row = el("div", { class: "clue" }, el("span", {}, `Clue ${k + 1}: ${cl.label}`));
+          const btn = el("button", { class: "secondary", type: "button", onclick: () => {
+            if (finished || k !== opened) return;
+            opened++; worth -= cl.cost;
+            worthEl.textContent = `Worth ${worth} pts`; worthEl.classList.remove("pop"); void worthEl.offsetWidth; worthEl.classList.add("pop");
+            row.classList.add("open");
+            row.replaceChildren(el("span", { class: k === 2 ? "letters" : "" }, cl.show(c)), el("span", { class: "muted" }, `-${cl.cost}`));
+            clueRows.forEach((r, j) => r.querySelector("button") && (r.querySelector("button").disabled = j !== opened));
+            input.focus();
+          } }, `Show (-${cl.cost})`);
+          btn.disabled = k !== 0;
+          row.append(btn);
+          return row;
+        });
+        const next = el("button", { style: "display:none;width:100%", onclick: () => { i++; show(); } }, i === 9 ? "See my score" : "Next flag →");
+        function end(got) {
+          finished = true;
+          const p = got ? worth : 0;
+          total += p;
+          pole.update(total, p, c.name);
+          details.push(`${c.name}: ${got ? `✓ (${opened} clue${opened === 1 ? "" : "s"})` : "✗"}`);
+          form.replaceWith(el("div", { class: "row", style: "justify-content:space-between" },
+            el("div", {}, el("div", { class: "big" }, c.name), el("span", { class: `pill ${got ? "good" : "bad"}` }, got ? (opened ? `Got it with ${opened} clue${opened === 1 ? "" : "s"}` : "No clues needed! 🧠") : "Skipped")),
+            el("div", { class: "score pop" }, `+${p}`)));
+          clueRows.forEach((r) => r.querySelector("button")?.remove());
+          next.style.display = "block";
+          next.focus();
+        }
+        const form = el("form", { class: "stack", onsubmit: (e) => {
+          e.preventDefault();
+          if (!input.value.trim()) return;
+          const hit = bestMatch([c], input.value);
+          if (hit) end(true);
+          else { msg.textContent = `"${input.value}" isn't right. Try again or open a clue!`; input.classList.remove("shake"); void input.offsetWidth; input.classList.add("shake"); input.select(); }
+        } }, el("div", { class: "row" }, input, el("button", { type: "submit" }, "Guess")), msg,
+          el("button", { type: "button", class: "secondary", onclick: () => end(false) }, "I give up (0 pts)"));
+        stage.replaceChildren(el("div", { class: "card stack" },
           el("div", { class: "row", style: "justify-content:space-between" }, el("span", { class: "muted" }, `Flag ${i + 1} of 10${practice ? " · practice" : ""}`), el("b", {}, `${total} pts`)),
-          el("div", { class: "progress" }, el("div", { style: `width:${(i / 10) * 100}%` })),
-          el("img", { class: "flag", src: `flags/${c.code}.svg`, alt: "Which country's flag is this?" }),
-          el("div", { class: "options" }, buttons), next));
+          el("div", { class: "progress" }, el("div", { style: `width:${(i / 10) * 100}%;background:var(--accent)` })),
+          el("div", { class: "flagwrap" }, el("img", { class: "flag", src: `flags/${c.code}.svg`, alt: "Which country's flag is this?" }), el("div", { style: "text-align:center" }, worthEl)),
+          el("div", { class: "clues" }, clueRows), form, next));
+        input.focus();
       }
       show();
     }

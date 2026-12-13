@@ -1,7 +1,7 @@
 // POST /api/grade  -> checks a word-game answer against the answer lists and scores it.
 import { dailyCategories } from "../../public/js/daily.js";
 import { db, reply, checkGroupCode, cleanPlayer, cleanDay, playerKey, addToTotals, WORD_GAMES } from "../lib/common.mjs";
-import { CATEGORY_NAMES, findAnswer, maxPopularity, commentFor } from "../lib/answers.mjs";
+import { CATEGORY_NAMES, findAnswer, maxPopularity, commentFor, rankOf } from "../lib/answers.mjs";
 
 export default async (req) => {
   if (req.method !== "POST") return reply({ error: "Use POST" }, 405);
@@ -38,7 +38,7 @@ export default async (req) => {
   const entry = {
     slot, category, answer,
     canonical: match ? match.answer : answer,
-    valid: Boolean(match), popularity, score,
+    valid: Boolean(match), popularity, score, rank: rankOf(category, match),
     comment: commentFor(match, mode),
   };
   result.answers.push(entry);

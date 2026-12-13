@@ -1,12 +1,13 @@
 // Things every page uses: the player's name, the group code, talking to the server, and the top menu.
 import { todayString } from "./daily.js";
+import { PREVIEW } from "./config.js";
 
 export const GAMES = {
-  rare:   { name: "Long Shot",   emoji: "🎯", page: "word.html?mode=rare",   blurb: "Name something in the category. The RARER your answer, the more points." },
-  common: { name: "Hive Mind",   emoji: "🐝", page: "word.html?mode=common", blurb: "Name something in the category. The MORE COMMON your answer, the more points." },
-  year:   { name: "Time Hop",    emoji: "⏳", page: "year.html",   blurb: "Guess the year each event happened. Closer = more points." },
-  flags:  { name: "Flag Frenzy", emoji: "🚩", page: "flags.html",  blurb: "Ten flags. Pick the right country." },
-  globe:  { name: "Globe Drop",  emoji: "🌍", page: "globe.html",  blurb: "Spin the 3D world and tap where each country is." },
+  rare:   { name: "Long Shot",   emoji: "🎯", color: "var(--c-rare)", page: "word.html?mode=rare",   blurb: "Name something in the category. The RARER your answer, the more points, and your animal evolves!" },
+  common: { name: "Hive Mind",   emoji: "🐝", color: "var(--c-common)", page: "word.html?mode=common", blurb: "Name something in the category. The MORE COMMON your answer, the higher Grumble flies!" },
+  year:   { name: "Time Hop",    emoji: "⏳", color: "var(--c-year)", page: "year.html",   blurb: "Guess the year each event happened. The closer you are, the further your time traveler runs." },
+  flags:  { name: "Flag Frenzy", emoji: "🚩", color: "var(--c-flags)", page: "flags.html",  blurb: "Ten flags. Type the country. Clues help, but cost points!" },
+  globe:  { name: "Globe Drop",  emoji: "🌍", color: "var(--c-globe)", page: "globe.html",  blurb: "Spin the 3D world and tap where each country is." },
 };
 
 export const today = todayString();
@@ -15,6 +16,7 @@ export function getPlayer() { return localStorage.getItem("gn-player") || ""; }
 export function getCode() { return localStorage.getItem("gn-code") || ""; }
 
 export async function api(path, body) {
+  if (PREVIEW) return (await import("./preview-api.js")).handle(path, body);
   const res = await fetch(path, {
     method: body ? "POST" : "GET",
     headers: { "content-type": "application/json", "x-group-code": getCode() },

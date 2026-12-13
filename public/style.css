@@ -1,8 +1,16 @@
 :root {
-  --bg: #fff8ef; --ink: #1f1d2b; --muted: #6b6880; --card: #ffffff;
-  --line: #ece4d8; --accent: #ff6b4a; --accent-2: #2f80ed; --good: #1fa463; --bad: #d64545;
-  --radius: 18px;
+  --bg: #fff6e8; --ink: #1f1d2b; --muted: #6b6880; --card: #ffffff;
+  --line: #f0e2cc; --accent: #ff6b4a; --accent-2: #2f80ed; --good: #1fa463; --bad: #d64545;
+  --radius: 20px;
+  --c-rare: #ff6b4a; --c-common: #f5a800; --c-year: #12a594; --c-flags: #e63946; --c-globe: #2f80ed;
 }
+body[data-game=rare] { --accent: var(--c-rare); }
+body[data-game=common] { --accent: var(--c-common); }
+body[data-game=year] { --accent: var(--c-year); }
+body[data-game=flags] { --accent: var(--c-flags); }
+body[data-game=globe] { --accent: var(--c-globe); }
+body[data-game] main > h1 { background: var(--accent); color: white; margin: -24px -18px 18px; padding: 26px 18px 18px; border-radius: 0 0 28px 28px; font-size: 2.2rem; }
+body[data-game] main > .sub { margin-top: -6px; }
 * { box-sizing: border-box; }
 body { margin: 0; font-family: "Nunito", system-ui, -apple-system, Segoe UI, Roboto, sans-serif; background: var(--bg); color: var(--ink); }
 a { color: inherit; }
@@ -14,14 +22,17 @@ header.top nav a { text-decoration: none; color: var(--muted); }
 header.top nav a:hover { color: var(--ink); }
 .who { font-size: .9rem; color: var(--muted); cursor: pointer; border: 2px solid var(--line); padding: 4px 10px; border-radius: 999px; background: white; }
 main { max-width: 820px; margin: 0 auto; padding: 24px 18px 60px; }
-h1 { font-size: 2rem; margin: 0 0 6px; letter-spacing: -0.02em; }
+h1, h2, h3, .big, .score, .logo { font-family: "Fredoka", "Nunito", system-ui, sans-serif; }
+h1 { font-size: 2rem; margin: 0 0 6px; letter-spacing: -0.01em; }
 h2 { margin: 28px 0 10px; }
 .sub { color: var(--muted); margin: 0 0 22px; }
 .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 16px; }
 .card { background: var(--card); border: 2px solid var(--line); border-radius: var(--radius); padding: 18px; }
-a.game { text-decoration: none; display: block; transition: transform .12s, box-shadow .12s; }
-a.game:hover { transform: translateY(-3px); box-shadow: 0 8px 0 var(--line); }
-a.game .emoji { font-size: 2.2rem; }
+a.game { text-decoration: none; display: block; transition: transform .12s, box-shadow .12s; background: var(--gc); color: white; border: none; box-shadow: 0 6px 0 rgba(0,0,0,.15); }
+a.game p { color: rgba(255,255,255,.92) !important; }
+a.game .done { color: white !important; background: rgba(0,0,0,.18); display: inline-block; padding: 3px 10px; border-radius: 999px; }
+a.game:hover { transform: translateY(-4px) rotate(-.5deg); box-shadow: 0 10px 0 rgba(0,0,0,.15); }
+a.game .emoji { font-size: 2.6rem; }
 a.game h3 { margin: 8px 0 4px; font-size: 1.25rem; }
 a.game p { margin: 0; color: var(--muted); }
 a.game .done { margin-top: 10px; font-weight: 800; color: var(--good); font-size: .9rem; }
@@ -58,3 +69,52 @@ th { color: var(--muted); font-size: .85rem; text-transform: uppercase; letter-s
 .bar > div { height: 100%; background: var(--accent-2); }
 @media (max-width: 560px) { header.top nav a.hide-sm { display: none; } h1 { font-size: 1.6rem; } }
 .options button:disabled { opacity: 1; }
+
+@keyframes pop { 0% { transform: scale(.6); } 60% { transform: scale(1.15); } 100% { transform: scale(1); } }
+.pop { animation: pop .45s ease-out; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+/* Long Shot evolution */
+.evo { text-align: center; background: linear-gradient(180deg, #fff1ea, #fff); margin-bottom: 14px; }
+.evo-big { font-size: 5rem; line-height: 1.1; display: inline-block; }
+.evo-big.evolve { animation: evolve 1s ease-out; }
+@keyframes evolve { 0% { transform: scale(.3) rotate(-20deg); filter: brightness(3); } 50% { transform: scale(1.4) rotate(10deg); filter: brightness(1.6); } 100% { transform: scale(1); filter: none; } }
+.evo-name { font: 700 1.4rem "Fredoka", sans-serif; color: var(--accent); }
+.evo-ladder { display: flex; justify-content: center; gap: 6px; flex-wrap: wrap; margin-top: 10px; font-size: 1.6rem; }
+.evo-ladder span { padding: 4px 6px; border-radius: 12px; }
+.evo-ladder .past { opacity: .55; }
+.evo-ladder .now { background: var(--accent); box-shadow: 0 3px 0 rgba(0,0,0,.15); transform: scale(1.15); }
+.evo-ladder .locked { filter: brightness(0); opacity: .25; }
+
+/* Hive Mind sky */
+.sky { position: relative; height: 360px; border-radius: 22px; overflow: hidden; margin-bottom: 14px;
+  background: linear-gradient(to top, #8fd694 0%, #bde8ff 22%, #7cc6ff 50%, #4a6fd8 75%, #1b1446 100%); }
+.sky .ground { position: absolute; left: 0; right: 0; bottom: 0; height: 22px; background: #4caf50; border-top: 4px solid #2e7d32; }
+.sky-label { position: absolute; left: 12px; font: 700 .85rem "Fredoka", sans-serif; color: white; text-shadow: 0 1px 3px rgba(0,0,0,.4); }
+.flyer { position: absolute; left: 50%; bottom: 22px; width: 92px; transform: translateX(-50%); transition: bottom 1.8s cubic-bezier(.2,1.2,.4,1); }
+.grumble svg { width: 92px; height: 92px; display: block; }
+.ride { position: absolute; font-size: 2.2rem; left: 50%; transform: translateX(-50%); bottom: -24px; }
+.ride.balloon { bottom: 70px; font-size: 2.6rem; }
+.ride.rocket { font-size: 2.6rem; bottom: -48px; transform: translateX(-50%) rotate(-45deg); }
+.flyer.boost .grumble { animation: wiggle .6s ease-in-out 3; }
+@keyframes wiggle { 0%,100% { transform: rotate(0); } 25% { transform: rotate(-8deg); } 75% { transform: rotate(8deg); } }
+.sky-caption { position: absolute; right: 10px; top: 10px; max-width: 55%; background: rgba(255,255,255,.92); border-radius: 14px; padding: 8px 12px; font: 600 .95rem "Fredoka", sans-serif; }
+.past-answer { padding: 4px 0; border-bottom: 1px dashed var(--line); }
+
+/* Flag Frenzy flagpole */
+.polebox { position: relative; height: 200px; border-radius: 22px; overflow: hidden; margin-bottom: 14px; background: linear-gradient(#ffd9dc, #fff3e0 70%, #9be39b 70%); }
+.pole { position: absolute; left: 30%; bottom: 10%; top: 6%; width: 8px; background: #8a8f98; border-radius: 4px; }
+.pennant { position: absolute; left: calc(30% + 6px); bottom: 12%; font-size: 2.4rem; transition: bottom 1.4s cubic-bezier(.2,1.2,.4,1); }
+.pennant.wave { animation: wave .5s ease-in-out 3; transform-origin: left bottom; }
+@keyframes wave { 50% { transform: skewY(-12deg) scaleX(1.1); } }
+.medal { position: absolute; left: calc(30% - 92px); font: 700 .85rem "Fredoka", sans-serif; border-bottom: 2px dashed rgba(0,0,0,.2); width: 100px; }
+.pole-caption { position: absolute; right: 12px; top: 12px; max-width: 50%; background: white; border-radius: 14px; padding: 8px 12px; font: 600 .95rem "Fredoka", sans-serif; }
+
+/* Globe Drop flight */
+.flight { position: relative; height: 110px; border-radius: 22px; margin-bottom: 14px; background: linear-gradient(90deg, #bfe6ff, #e0f2ff); overflow: hidden; }
+.route { position: absolute; left: 3%; right: 3%; top: 64px; border-top: 3px dashed #2f80ed; }
+.stop { position: absolute; top: 58px; width: 14px; height: 14px; border-radius: 50%; background: white; border: 3px solid #2f80ed; margin-left: 3%; }
+.plane { position: absolute; left: 0; top: 44px; font-size: 2rem; margin-left: 1%; transition: left 1.6s cubic-bezier(.3,.9,.4,1); }
+.plane.zoom { animation: zoomy .5s ease-in-out 2; }
+@keyframes zoomy { 50% { transform: translateY(-8px) rotate(-8deg); } }
+.flight-caption { position: absolute; left: 12px; top: 10px; font: 600 .95rem "Fredoka", sans-serif; }

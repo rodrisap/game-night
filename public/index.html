@@ -4,6 +4,9 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Game Night</title>
+  <meta name="claude:search" content="A colorful party-games website with five daily games: name rare or common answers in a category, guess the year of historical events, name flags with clues, and find countries on a spinning 3D globe. Players compare scores on a shared leaderboard." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;700;800&display=swap" />
   <link rel="stylesheet" href="style.css" />
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎲</text></svg>" />
 </head>
@@ -20,7 +23,7 @@
     const grid = document.getElementById("games");
     for (const [id, g] of Object.entries(GAMES)) {
       const played = playedToday(id);
-      grid.append(el("a", { class: "card game", href: g.page },
+      grid.append(el("a", { class: "card game", href: g.page, style: `--gc:${g.color}` },
         el("div", { class: "emoji" }, g.emoji),
         el("h3", {}, g.name),
         el("p", {}, g.blurb),

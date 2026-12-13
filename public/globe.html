@@ -4,6 +4,8 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Globe Drop · Game Night</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;700;800&display=swap" />
   <link rel="stylesheet" href="style.css" />
   <style>
     #globeWrap { position: relative; border-radius: var(--radius); overflow: hidden; background: #0b1530; height: min(70vh, 560px); }
@@ -14,16 +16,17 @@
     #feedback .card { pointer-events: auto; }
   </style>
 </head>
-<body>
+<body data-game="globe">
   <main>
     <h1>🌍 Globe Drop</h1>
-    <p class="sub">Drag to spin the world, scroll or pinch to zoom, and tap where the country is. Inside the country = 100 points.</p>
+    <p class="sub">Drag to spin the world, scroll or pinch to zoom, and tap where the country is. Inside the country = 100 points. Turn the borders off for hard mode!</p>
     <div id="game"></div>
   </main>
   <script src="vendor/globe.gl.min.js"></script>
   <script type="module">
     import { setupPage, el, alreadyPlayedBox, finishGame, seedDay, practice } from "./js/common.js";
     import { pickDaily } from "./js/daily.js";
+    import { flightPanel } from "./js/mascots.js";
     setupPage();
     const box = document.getElementById("game");
     const done = alreadyPlayedBox("globe");
@@ -35,10 +38,18 @@
       let i = 0, total = 0, locked = false, clickPoint = null;
       const details = [];
 
+      let borders = localStorage.getItem("gn-borders") !== "off";
+      const bordersBtn = el("button", { class: "secondary", style: "pointer-events:auto", onclick: () => {
+        borders = !borders;
+        localStorage.setItem("gn-borders", borders ? "on" : "off");
+        paint();
+      } });
       const wrap = el("div", { id: "globeWrap" }, el("div", { id: "globe" }),
-        el("div", { id: "hud" }, el("div", { class: "card", id: "ask" }), el("div", { class: "card big", id: "pts" }, "0 pts")),
+        el("div", { id: "hud" }, el("div", { class: "card", id: "ask" }),
+          el("div", { class: "stack", style: "text-align:right" }, el("div", { class: "card big", id: "pts" }, "0 pts"), bordersBtn)),
         el("div", { id: "feedback" }));
-      box.append(wrap);
+      const flight = flightPanel(5);
+      box.append(flight, wrap);
 
       // Distance in km between two points on Earth.
       function km(a, b) {
@@ -83,22 +94,30 @@
         .showAtmosphere(true).atmosphereColor("#7fb2ff")
         .polygonsData(geo.features)
         .polygonAltitude(0.008)
-        .polygonCapColor((f) => (locked && f === round[i] ? "#2ecc71" : "#e8dcc2"))
-        .polygonSideColor(() => "rgba(0,0,0,0.15)")
-        .polygonStrokeColor(() => "#8a7f6a")
+        .polygonCapColor((f) => (locked && f === round[i] ? "#2ecc71" : "#f2d58a"))
+        .polygonSideColor((f) => (borders || (locked && f === round[i]) ? "rgba(0,0,0,0.15)" : "#f2d58a"))
+        .polygonStrokeColor((f) => (borders || (locked && f === round[i]) ? "#9a7b3c" : false))
         .pointsData([])
         .pointColor(() => "#ff3b30").pointAltitude(0.05).pointRadius(0.6)
         .onPolygonClick((f, ev, coords) => guess(coords))
         .onGlobeClick((coords) => guess(coords));
 
-      world.globeMaterial().color.set("#1d4e89"); // ocean colour
+      world.globeMaterial().color.set("#1d6fd1"); // ocean colour
+
+      // Redraw the countries (used when borders are switched on/off).
+      function paint() {
+        bordersBtn.textContent = borders ? "🗺️ Borders: ON" : "🙈 Borders: OFF";
+        world.polygonsData([]).polygonsData(geo.features);
+      }
+      paint();
 
       function resize() { world.width(wrap.clientWidth).height(wrap.clientHeight); }
       window.addEventListener("resize", resize); resize();
 
       function ask() {
         locked = false;
-        world.pointsData([]).polygonsData(geo.features);
+        world.pointsData([]);
+        paint();
         document.getElementById("ask").replaceChildren(
           el("div", { class: "muted" }, `Country ${i + 1} of 5${practice ? " · practice" : ""}`),
           el("div", { class: "big" }, `Find: ${round[i].properties.name}`));
@@ -112,9 +131,11 @@
         const dist = Math.round(distanceToCountry([lng, lat], target));
         const p = dist === 0 ? 100 : Math.max(0, Math.round(100 - dist / 30));
         total += p;
-        details.push(`${target.properties.name}: ${dist === 0 ? "bullseye" : `${dist} km away`}`);
+        flight.update(total, 500, p, target.properties.name);
+        details.push(`${target.properties.name}: ${dist === 0 ? "bullseye" : `${dist} km away`}${borders ? "" : " (no borders)"}`);
         document.getElementById("pts").textContent = `${total} pts`;
-        world.pointsData([{ lat, lng }]).polygonsData(geo.features);
+        world.pointsData([{ lat, lng }]);
+        paint();
         world.pointOfView({ ...center(target), altitude: 2 }, 900);
         document.getElementById("feedback").replaceChildren(el("div", { class: "card row", style: "justify-content:space-between" },
           el("div", {}, el("div", { class: "big" }, dist === 0 ? "Bullseye! 🎯" : `${dist.toLocaleString()} km away`),

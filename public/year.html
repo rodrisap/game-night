@@ -4,12 +4,36 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Time Hop · Game Night</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;700;800&display=swap" />
   <link rel="stylesheet" href="style.css" />
+  <style>
+    .track { position: relative; height: 170px; border-radius: 22px; overflow: hidden; margin-bottom: 16px;
+      background: linear-gradient(#7fe0d3 0 62%, #12a594 62% 100%); }
+    .track .era { position: absolute; bottom: 0; top: 0; border-left: 3px dashed rgba(255,255,255,.7); }
+    .track .era span { position: absolute; top: 8px; left: 6px; font: 700 .8rem "Fredoka", sans-serif; color: #0b5c53; white-space: nowrap; }
+    .track .finish { position: absolute; right: 0; top: 0; bottom: 0; width: 16px;
+      background: repeating-conic-gradient(#1f1d2b 0 25%, #fff 0 50%) 0 0 / 16px 16px; }
+    .runner { position: absolute; bottom: 52px; left: 0; width: 64px; transition: left 1.6s cubic-bezier(.3,.9,.4,1); }
+    .runner svg { width: 64px; height: 72px; display: block; }
+    .runner.running svg { animation: bob .25s infinite alternate; }
+    @keyframes bob { from { transform: translateY(0) rotate(-3deg); } to { transform: translateY(-6px) rotate(3deg); } }
+    .bubble { position: absolute; bottom: 130px; background: white; border-radius: 14px; padding: 6px 12px; font: 700 .95rem "Fredoka", sans-serif;
+      white-space: nowrap; box-shadow: 0 3px 0 rgba(0,0,0,.12); transition: left 1.6s cubic-bezier(.3,.9,.4,1); }
+    .cloud { position: absolute; top: 30px; font-size: 2rem; opacity: .85; animation: drift 30s linear infinite; }
+    @keyframes drift { from { transform: translateX(-120px); } to { transform: translateX(1100px); } }
+    .yearbar { position: relative; height: 46px; margin: 8px 0 4px; }
+    .yearbar .line { position: absolute; left: 0; right: 0; top: 21px; height: 4px; background: var(--line); border-radius: 4px; }
+    .yearbar .dot { position: absolute; top: 8px; transform: translateX(-50%); text-align: center; font: 700 .8rem "Fredoka", sans-serif; transition: left .8s; }
+    .yearbar .dot i { display: block; width: 18px; height: 18px; border-radius: 50%; margin: 4px auto 0; border: 3px solid white; box-shadow: 0 1px 4px rgba(0,0,0,.25); }
+    .yearbar .gap { position: absolute; top: 21px; height: 4px; background: var(--bad); border-radius: 4px; transition: all .8s; }
+    input[type=number] { font-size: 1.4rem; font-family: "Fredoka", sans-serif; text-align: center; }
+  </style>
 </head>
-<body>
+<body data-game="year">
   <main>
     <h1>⏳ Time Hop</h1>
-    <p class="sub">Five events. Guess the year each one happened. Exactly right = 100 points.</p>
+    <p class="sub">Five events. Guess the year. The closer you are, the further your time traveler runs. Reach the finish (500) for a perfect game!</p>
     <div id="game"></div>
   </main>
   <script type="module">
@@ -26,15 +50,55 @@
       const details = [];
       const points = (diff) => Math.max(0, Math.round(100 * Math.exp(-diff / 15)));
 
+      // The race track with the time traveler.
+      const svgNS = "http://www.w3.org/2000/svg";
+      const runner = el("div", { class: "runner" });
+      runner.innerHTML = `<svg viewBox="0 0 64 72" aria-label="time traveler">
+        <path d="M14 30 Q4 50 10 62 L26 52 Z" fill="#ff6b4a"/>
+        <rect x="22" y="56" width="7" height="14" rx="3" fill="#1f1d2b"/><rect x="35" y="56" width="7" height="14" rx="3" fill="#1f1d2b"/>
+        <circle cx="32" cy="36" r="22" fill="#ffd166" stroke="#1f1d2b" stroke-width="3"/>
+        <circle cx="32" cy="36" r="15" fill="#fff" stroke="#1f1d2b" stroke-width="2"/>
+        <line x1="32" y1="36" x2="32" y2="26" stroke="#1f1d2b" stroke-width="3" stroke-linecap="round"/>
+        <line x1="32" y1="36" x2="40" y2="39" stroke="#e63946" stroke-width="3" stroke-linecap="round"/>
+        <rect x="18" y="8" width="28" height="9" rx="4" fill="#2f80ed" stroke="#1f1d2b" stroke-width="2"/>
+        <circle cx="26" cy="12.5" r="3" fill="#bfe6ff"/><circle cx="38" cy="12.5" r="3" fill="#bfe6ff"/>
+      </svg>`;
+      const bubble = el("div", { class: "bubble", style: "left:4%" }, "Ready to time travel!");
+      const track = el("div", { class: "track" },
+        el("div", { class: "cloud", style: "animation-delay:-5s" }, "☁️"), el("div", { class: "cloud", style: "top:60px;animation-delay:-18s" }, "☁️"),
+        ...[100, 200, 300, 400].map((m) => el("div", { class: "era", style: `left:${(m / 500) * 92}%` }, el("span", {}, m))),
+        el("div", { class: "finish" }), bubble, runner);
+      const panel = el("div", {});
+      box.append(track, panel);
+
+      function moveRunner(say) {
+        const pct = (total / 500) * 92;
+        runner.classList.add("running");
+        runner.style.left = `${pct}%`;
+        bubble.style.left = `${Math.min(pct, 55) + 2}%`;
+        bubble.textContent = say;
+        setTimeout(() => runner.classList.remove("running"), 1600);
+      }
+
+      function yearBar(guess, answer) {
+        const lo = Math.min(guess, answer), hi = Math.max(guess, answer);
+        const pad = Math.max(10, (hi - lo) * 0.4);
+        const min = lo - pad, max = hi + pad;
+        const x = (y) => `${((y - min) / (max - min)) * 100}%`;
+        return el("div", { class: "yearbar" }, el("div", { class: "line" }),
+          el("div", { class: "gap", style: `left:${x(lo)};width:calc(${x(hi)} - ${x(lo)})` }),
+          el("div", { class: "dot", style: `left:${x(guess)}` }, `You: ${guess}`, el("i", { style: "background:var(--c-rare)" })),
+          el("div", { class: "dot", style: `left:${x(answer)};top:${guess === answer ? 8 : 8}px` }, el("i", { style: "background:var(--good)" }), `${answer}`));
+      }
+
       function show() {
-        if (i >= round.length) { finishGame("year", total, 500, details).then((b) => box.replaceChildren(b)); return; }
+        if (i >= round.length) { finishGame("year", total, 500, details).then((b) => panel.replaceChildren(b)); return; }
         const ev = round[i];
-        const input = el("input", { type: "number", placeholder: "Year, e.g. 1990", inputmode: "numeric", style: "max-width:200px" });
-        const btn = el("button", { type: "submit" }, "Guess");
+        const input = el("input", { type: "number", placeholder: "e.g. 1990", inputmode: "numeric", style: "max-width:200px" });
         const card = el("div", { class: "card stack" },
-          el("div", { class: "muted" }, `Event ${i + 1} of 5${practice ? " · practice" : ""}`),
-          el("div", { class: "progress" }, el("div", { style: `width:${(i / 5) * 100}%` })),
-          el("h2", { style: "margin:0" }, ev.e));
+          el("div", { class: "row", style: "justify-content:space-between" },
+            el("span", { class: "muted" }, `Event ${i + 1} of 5${practice ? " · practice" : ""}`), el("b", {}, `${total} pts`)),
+          el("h2", { style: "margin:0;font-size:1.6rem" }, ev.e));
         const form = el("form", { class: "row", onsubmit: (e) => {
           e.preventDefault();
           const guess = parseInt(input.value, 10);
@@ -42,15 +106,18 @@
           const diff = Math.abs(guess - ev.y), p = points(diff);
           total += p;
           details.push(`${ev.e}: guessed ${guess}, answer ${ev.y}`);
+          const say = diff === 0 ? "PERFECT! 🎉" : diff <= 3 ? "So close! 🔥" : diff <= 10 ? "Nice! ⚡" : diff <= 30 ? "Getting there…" : diff <= 80 ? "Wrong century? 😅" : "Lost in time! 🌀";
+          moveRunner(`+${p} ${say}`);
           form.replaceWith(el("div", { class: "stack" },
+            yearBar(guess, ev.y),
             el("div", { class: "row", style: "justify-content:space-between" },
-              el("div", {}, el("div", { class: "big" }, `It was ${ev.y < 1000 ? "the year " : ""}${ev.y}`),
-                el("span", { class: `pill ${diff === 0 ? "good" : diff > 30 ? "bad" : ""}` }, diff === 0 ? "Perfect! 🎉" : `You said ${guess} · ${diff} year${diff === 1 ? "" : "s"} off`)),
-              el("div", { class: "score" }, `+${p}`)),
+              el("div", {}, el("div", { class: "big" }, `It was ${ev.y}`),
+                el("span", { class: `pill ${diff === 0 ? "good" : diff > 30 ? "bad" : ""}` }, diff === 0 ? "Exactly right!" : `${diff} year${diff === 1 ? "" : "s"} off`)),
+              el("div", { class: "score pop" }, `+${p}`)),
             el("button", { onclick: () => { i++; show(); } }, i === 4 ? "See my score" : "Next event →")));
-        } }, input, btn);
+        } }, input, el("button", { type: "submit" }, "Jump!"));
         card.append(form);
-        box.replaceChildren(card);
+        panel.replaceChildren(card);
         input.focus();
       }
       show();

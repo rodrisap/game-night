@@ -4,20 +4,25 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Game Night</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;700;800&display=swap" />
   <link rel="stylesheet" href="style.css" />
 </head>
-<body>
+<body data-game="rare">
   <main>
     <h1 id="title"></h1>
     <p class="sub" id="blurb"></p>
+    <div id="mascot"></div>
     <div class="stack" id="slots"></div>
     <div id="after"></div>
   </main>
   <script type="module">
     import { setupPage, GAMES, api, today, markPlayed, getPlayer, el } from "./js/common.js";
+    import { evolutionPanel, skyPanel } from "./js/mascots.js";
 
     const mode = new URLSearchParams(location.search).get("mode") === "common" ? "common" : "rare";
     const game = GAMES[mode];
+    document.body.dataset.game = mode;
     document.title = `${game.name} · Game Night`;
     document.getElementById("title").textContent = `${game.emoji} ${game.name}`;
     document.getElementById("blurb").textContent = game.blurb +
@@ -27,6 +32,9 @@
     const { categories: todays } = await api(`/api/today?mode=${mode}&day=${today}`);
     const slotsBox = document.getElementById("slots");
     const answers = {};
+    let lastAnswer = null;
+    const mascot = mode === "rare" ? evolutionPanel() : skyPanel();
+    document.getElementById("mascot").append(mascot);
 
     function resultView(r) {
       return el("div", { class: "stack" },
@@ -39,11 +47,23 @@
         el("p", { class: "muted", style: "margin:0" }, r.comment));
     }
 
+    // One category at a time: answer it, watch the animation, then go to the next one.
+    let current = 0;
+
+    function pastRow(i) {
+      const a = answers[i];
+      return el("div", { class: "row past-answer", style: "justify-content:space-between" },
+        el("span", {}, el("span", { class: "muted" }, `${todays[i]}: `), el("b", {}, a.valid ? a.canonical : `${a.answer} ✗`)),
+        el("b", {}, `+${a.score}`));
+    }
+
     function renderSlot(i) {
       const category = todays[i];
-      const box = el("div", { class: "card stack" }, el("div", { class: "muted" }, `Category ${i + 1} of 3`), el("h2", { style: "margin:0" }, category));
+      const box = el("div", { class: "card stack" }, el("div", { class: "muted" }, `Category ${i + 1} of 3`), el("h2", { style: "margin:0;font-size:1.8rem" }, category));
       if (answers[i]) {
         box.append(resultView(answers[i]));
+        box.querySelector(".score").classList.add("pop");
+        if (i < 2) box.append(el("button", { onclick: () => { current = i + 1; render(); } }, "Next category →"));
       } else {
         const input = el("input", { type: "text", maxlength: "60", placeholder: "Type your answer…" });
         const err = el("p", { class: "error" });
@@ -54,17 +74,26 @@
           btn.disabled = true; input.disabled = true; btn.textContent = "Checking…"; err.textContent = "";
           try {
             answers[i] = await api("/api/grade", { mode, day: today, player, slot: i, answer: input.value });
+            lastAnswer = answers[i];
             render();
           } catch (ex) {
             err.textContent = ex.message; btn.disabled = false; input.disabled = false; btn.textContent = "Submit";
           }
         } }, input, btn), err);
+        setTimeout(() => input.focus(), 50);
       }
       return box;
     }
 
     async function render() {
-      slotsBox.replaceChildren(...todays.map((_, i) => renderSlot(i)));
+      const past = todays.map((_, i) => i).filter((i) => i < current && answers[i]);
+      slotsBox.replaceChildren(
+        ...(past.length ? [el("div", { class: "card stack" }, past.map(pastRow))] : []),
+        renderSlot(current));
+      const sofar = Object.values(answers).reduce((s, a) => s + a.score, 0);
+      mascot.update(sofar, lastAnswer);
+      if (lastAnswer) mascot.scrollIntoView({ behavior: "smooth", block: "start" });
+      lastAnswer = null;
       const done = Object.keys(answers).length === 3;
       const after = document.getElementById("after");
       if (!done) { after.replaceChildren(); return; }
@@ -105,6 +134,8 @@
         const mine = board.today.find((p) => p.player.toLowerCase() === getPlayer().toLowerCase());
         mine?.answers.forEach((a) => (answers[a.slot] = a));
       } catch {}
+      // Continue where you left off.
+      current = [0, 1, 2].find((i) => !answers[i]) ?? 2;
     }
     render();
   </script>
