@@ -3,12 +3,11 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "Daily party games for friends and family, graded by Claude.",
+  "description": "Daily party games for friends and family",
   "scripts": {
     "dev": "netlify dev"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^1.20.0",
     "@netlify/blobs": "^11.1.13"
   }
 }

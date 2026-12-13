@@ -15,7 +15,6 @@
   </main>
   <script type="module">
     import { setupPage, GAMES, api, today, markPlayed, getPlayer, el } from "./js/common.js";
-    import { dailyCategories } from "./js/daily.js";
 
     const mode = new URLSearchParams(location.search).get("mode") === "common" ? "common" : "rare";
     const game = GAMES[mode];
@@ -25,8 +24,7 @@
       (mode === "rare" ? " But it has to be a real answer, or you get 0!" : " Think like everybody else!");
 
     const player = setupPage();
-    const categories = await (await fetch("data/categories.json")).json();
-    const todays = dailyCategories(categories, today, mode);
+    const { categories: todays } = await api(`/api/today?mode=${mode}&day=${today}`);
     const slotsBox = document.getElementById("slots");
     const answers = {};
 
@@ -36,9 +34,9 @@
           el("div", {},
             el("div", { class: "big" }, r.valid ? r.canonical : r.answer),
             el("span", { class: `pill ${r.valid ? "good" : "bad"}` }, r.valid ? "✓ Valid" : "✗ Not valid"), " ",
-            r.valid ? el("span", { class: "pill" }, `${r.popularity}% of people would say this`) : null),
+            r.valid ? el("span", { class: "pill" }, r.popularity ? `${r.popularity}% of people would say this` : "Almost nobody says this") : null),
           el("div", { class: "score" }, `+${r.score}`)),
-        el("p", { class: "muted", style: "margin:0" }, `🤖 ${r.comment}`));
+        el("p", { class: "muted", style: "margin:0" }, r.comment));
     }
 
     function renderSlot(i) {
@@ -53,7 +51,7 @@
         box.append(el("form", { class: "row", onsubmit: async (e) => {
           e.preventDefault();
           if (!input.value.trim()) return;
-          btn.disabled = true; input.disabled = true; btn.textContent = "Judging… 🤔"; err.textContent = "";
+          btn.disabled = true; input.disabled = true; btn.textContent = "Checking…"; err.textContent = "";
           try {
             answers[i] = await api("/api/grade", { mode, day: today, player, slot: i, answer: input.value });
             render();

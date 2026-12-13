@@ -1,6 +1,6 @@
 // GET /api/board?game=rare&day=2026-01-31  -> everyone's results for that day + all-time totals.
-import categories from "../../public/data/categories.json" with { type: "json" };
 import { dailyCategories } from "../../public/js/daily.js";
+import { CATEGORY_NAMES, topAnswers } from "../lib/answers.mjs";
 import { db, reply, checkGroupCode, cleanDay, SCORE_GAMES, WORD_GAMES } from "../lib/common.mjs";
 
 export default async (req) => {
@@ -24,13 +24,10 @@ export default async (req) => {
 
   let reveal = null;
   if (WORD_GAMES.includes(game)) {
-    const cats = dailyCategories(categories, day, game);
-    reveal = await Promise.all(
-      cats.map(async (category) => ({
-        category,
-        reference: await store.get(`reference/${day}/${category}`, { type: "json" }),
-      }))
-    );
+    reveal = dailyCategories(CATEGORY_NAMES, day, game).map((category) => ({
+      category,
+      reference: { top: topAnswers(category, 10) },
+    }));
   }
   return reply({ game, day, today, allTime, reveal });
 };
