@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Game Night</title>
+  <link rel="stylesheet" href="style.css" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎲</text></svg>" />
+</head>
+<body>
+  <main>
+    <h1>Today's games</h1>
+    <p class="sub" id="hello">New puzzles every day. Everyone gets the same ones, so you can compare!</p>
+    <div class="grid" id="games"></div>
+  </main>
+  <script type="module">
+    import { setupPage, GAMES, playedToday, el } from "./js/common.js";
+    const player = setupPage();
+    if (player) document.getElementById("hello").textContent = `Hi ${player}! New puzzles every day. Everyone gets the same ones, so you can compare.`;
+    const grid = document.getElementById("games");
+    for (const [id, g] of Object.entries(GAMES)) {
+      const played = playedToday(id);
+      grid.append(el("a", { class: "card game", href: g.page },
+        el("div", { class: "emoji" }, g.emoji),
+        el("h3", {}, g.name),
+        el("p", {}, g.blurb),
+        played ? el("div", { class: "done" }, `✓ Played today${typeof played === "object" && played.total != null ? ` · ${played.total} pts` : ""}`) : null));
+    }
+  </script>
+</body>
+</html>

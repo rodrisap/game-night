@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Time Hop · Game Night</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <main>
+    <h1>⏳ Time Hop</h1>
+    <p class="sub">Five events. Guess the year each one happened. Exactly right = 100 points.</p>
+    <div id="game"></div>
+  </main>
+  <script type="module">
+    import { setupPage, el, alreadyPlayedBox, finishGame, seedDay, practice } from "./js/common.js";
+    import { pickDaily } from "./js/daily.js";
+    setupPage();
+    const box = document.getElementById("game");
+    const done = alreadyPlayedBox("year");
+    if (done) { box.append(done); }
+    else {
+      const events = await (await fetch("data/events.json")).json();
+      const round = pickDaily(events, 5, `year-${seedDay}`);
+      let i = 0, total = 0;
+      const details = [];
+      const points = (diff) => Math.max(0, Math.round(100 * Math.exp(-diff / 15)));
+
+      function show() {
+        if (i >= round.length) { finishGame("year", total, 500, details).then((b) => box.replaceChildren(b)); return; }
+        const ev = round[i];
+        const input = el("input", { type: "number", placeholder: "Year, e.g. 1990", inputmode: "numeric", style: "max-width:200px" });
+        const btn = el("button", { type: "submit" }, "Guess");
+        const card = el("div", { class: "card stack" },
+          el("div", { class: "muted" }, `Event ${i + 1} of 5${practice ? " · practice" : ""}`),
+          el("div", { class: "progress" }, el("div", { style: `width:${(i / 5) * 100}%` })),
+          el("h2", { style: "margin:0" }, ev.e));
+        const form = el("form", { class: "row", onsubmit: (e) => {
+          e.preventDefault();
+          const guess = parseInt(input.value, 10);
+          if (Number.isNaN(guess)) return;
+          const diff = Math.abs(guess - ev.y), p = points(diff);
+          total += p;
+          details.push(`${ev.e}: guessed ${guess}, answer ${ev.y}`);
+          form.replaceWith(el("div", { class: "stack" },
+            el("div", { class: "row", style: "justify-content:space-between" },
+              el("div", {}, el("div", { class: "big" }, `It was ${ev.y < 1000 ? "the year " : ""}${ev.y}`),
+                el("span", { class: `pill ${diff === 0 ? "good" : diff > 30 ? "bad" : ""}` }, diff === 0 ? "Perfect! 🎉" : `You said ${guess} · ${diff} year${diff === 1 ? "" : "s"} off`)),
+              el("div", { class: "score" }, `+${p}`)),
+            el("button", { onclick: () => { i++; show(); } }, i === 4 ? "See my score" : "Next event →")));
+        } }, input, btn);
+        card.append(form);
+        box.replaceChildren(card);
+        input.focus();
+      }
+      show();
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Scores · Game Night</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <main>
+    <h1>🏆 Scores</h1>
+    <p class="sub">See how everyone did. Answers stay hidden until you've played that game today.</p>
+    <div class="tabs" id="tabs"></div>
+    <div class="row" style="margin-bottom:16px">
+      <label class="muted" for="day">Day:</label>
+      <input type="date" id="day" style="font:inherit;padding:8px;border-radius:10px;border:2px solid var(--line)" />
+    </div>
+    <div id="out" class="stack"></div>
+  </main>
+  <script type="module">
+    import { setupPage, GAMES, api, today, playedToday, getPlayer, el } from "./js/common.js";
+    setupPage();
+    const params = new URLSearchParams(location.search);
+    const game = params.get("game") in GAMES ? params.get("game") : "rare";
+    const day = params.get("day") || today;
+    const dayInput = document.getElementById("day");
+    dayInput.value = day;
+    dayInput.max = today;
+    dayInput.onchange = () => (location.search = `?game=${game}&day=${dayInput.value}`);
+
+    document.getElementById("tabs").append(...Object.entries(GAMES).map(([id, g]) =>
+      el("a", { href: `?game=${id}&day=${day}`, class: id === game ? "on" : "" }, `${g.emoji} ${g.name}`)));
+
+    const out = document.getElementById("out");
+    out.textContent = "Loading…";
+    try {
+      const data = await api(`/api/board?game=${game}&day=${day}`);
+      const canSee = day !== today || playedToday(game);
+      const medal = (n) => ["🥇", "🥈", "🥉"][n] || `${n + 1}.`;
+      const me = getPlayer().toLowerCase();
+
+      const todayCard = el("div", { class: "card" }, el("h2", { style: "margin-top:0" }, day === today ? "Today" : day));
+      if (!data.today.length) todayCard.append(el("p", { class: "muted" }, "Nobody has played this one yet. Be the first!"));
+      else todayCard.append(el("table", {}, el("tbody", {}, data.today.map((r, n) =>
+        el("tr", { style: r.player.toLowerCase() === me ? "background:#fff3e0" : "" },
+          el("td", { style: "width:40px" }, medal(n)),
+          el("td", {}, el("b", {}, r.player),
+            canSee ? el("div", { class: "muted", style: "font-size:.9rem" },
+              r.answers ? r.answers.map((a) => `${a.category}: ${a.valid ? a.canonical : a.answer + " ✗"} (+${a.score})`).join(" · ")
+                        : (r.details || []).join(" · ")) : null),
+          el("td", { class: "big", style: "text-align:right" }, r.total))))));
+      if (!canSee && data.today.length) todayCard.append(el("p", { class: "muted" }, "Play today's game to see everyone's answers."));
+
+      const allCard = el("div", { class: "card" }, el("h2", { style: "margin-top:0" }, "All-time"));
+      if (!data.allTime.length) allCard.append(el("p", { class: "muted" }, "No scores yet."));
+      else allCard.append(el("table", {},
+        el("thead", {}, el("tr", {}, el("th", {}, ""), el("th", {}, "Player"), el("th", {}, "Games"), el("th", {}, "Best"), el("th", {}, "Total"))),
+        el("tbody", {}, data.allTime.map((r, n) => el("tr", {},
+          el("td", {}, medal(n)), el("td", {}, el("b", {}, r.player)), el("td", {}, r.games), el("td", {}, r.best), el("td", { class: "big" }, r.total))))));
+
+      out.replaceChildren(todayCard, allCard,
+        el("a", { class: "btn", href: GAMES[game].page }, `Play ${GAMES[game].name}`));
+    } catch (e) {
+      out.replaceChildren(el("p", { class: "error" }, e.message));
+    }
+  </script>
+</body>
+</html>

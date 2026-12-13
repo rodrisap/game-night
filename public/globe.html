@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Globe Drop · Game Night</title>
+  <link rel="stylesheet" href="style.css" />
+  <style>
+    #globeWrap { position: relative; border-radius: var(--radius); overflow: hidden; background: #0b1530; height: min(70vh, 560px); }
+    #globe { position: absolute; inset: 0; }
+    #hud { position: absolute; left: 12px; right: 12px; top: 12px; display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; pointer-events: none; }
+    #hud .card { pointer-events: auto; padding: 10px 14px; }
+    #feedback { position: absolute; left: 12px; right: 12px; bottom: 12px; pointer-events: none; }
+    #feedback .card { pointer-events: auto; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>🌍 Globe Drop</h1>
+    <p class="sub">Drag to spin the world, scroll or pinch to zoom, and tap where the country is. Inside the country = 100 points.</p>
+    <div id="game"></div>
+  </main>
+  <script src="vendor/globe.gl.min.js"></script>
+  <script type="module">
+    import { setupPage, el, alreadyPlayedBox, finishGame, seedDay, practice } from "./js/common.js";
+    import { pickDaily } from "./js/daily.js";
+    setupPage();
+    const box = document.getElementById("game");
+    const done = alreadyPlayedBox("globe");
+    if (done) { box.append(done); }
+    else {
+      const geo = await (await fetch("data/countries.geojson")).json();
+      const targets = geo.features.filter((f) => f.properties.target);
+      const round = pickDaily(targets, 5, `globe-${seedDay}`);
+      let i = 0, total = 0, locked = false, clickPoint = null;
+      const details = [];
+
+      const wrap = el("div", { id: "globeWrap" }, el("div", { id: "globe" }),
+        el("div", { id: "hud" }, el("div", { class: "card", id: "ask" }), el("div", { class: "card big", id: "pts" }, "0 pts")),
+        el("div", { id: "feedback" }));
+      box.append(wrap);
+
+      // Distance in km between two points on Earth.
+      function km(a, b) {
+        const R = 6371, rad = Math.PI / 180;
+        const dLat = (b[1] - a[1]) * rad, dLng = (b[0] - a[0]) * rad;
+        const h = Math.sin(dLat / 2) ** 2 + Math.cos(a[1] * rad) * Math.cos(b[1] * rad) * Math.sin(dLng / 2) ** 2;
+        return 2 * R * Math.asin(Math.sqrt(h));
+      }
+      function rings(feature) {
+        const g = feature.geometry;
+        return g.type === "Polygon" ? g.coordinates : g.coordinates.flat();
+      }
+      function inside(pt, feature) {
+        const polys = feature.geometry.type === "Polygon" ? [feature.geometry.coordinates] : feature.geometry.coordinates;
+        return polys.some((poly) => {
+          let isIn = false;
+          for (const ring of poly.slice(0, 1)) {
+            for (let a = 0, b = ring.length - 1; a < ring.length; b = a++) {
+              const [xi, yi] = ring[a], [xj, yj] = ring[b];
+              if ((yi > pt[1]) !== (yj > pt[1]) && pt[0] < ((xj - xi) * (pt[1] - yi)) / (yj - yi) + xi) isIn = !isIn;
+            }
+          }
+          return isIn;
+        });
+      }
+      function distanceToCountry(pt, feature) {
+        if (inside(pt, feature)) return 0;
+        let best = Infinity;
+        for (const ring of rings(feature)) for (const p of ring) best = Math.min(best, km(pt, p));
+        return best;
+      }
+      function center(feature) {
+        let biggest = null, size = -1;
+        for (const ring of rings(feature)) if (ring.length > size) { size = ring.length; biggest = ring; }
+        const lng = biggest.reduce((s, p) => s + p[0], 0) / biggest.length;
+        const lat = biggest.reduce((s, p) => s + p[1], 0) / biggest.length;
+        return { lat, lng };
+      }
+
+      const world = Globe()(document.getElementById("globe"))
+        .backgroundColor("#0b1530")
+        .showAtmosphere(true).atmosphereColor("#7fb2ff")
+        .polygonsData(geo.features)
+        .polygonAltitude(0.008)
+        .polygonCapColor((f) => (locked && f === round[i] ? "#2ecc71" : "#e8dcc2"))
+        .polygonSideColor(() => "rgba(0,0,0,0.15)")
+        .polygonStrokeColor(() => "#8a7f6a")
+        .pointsData([])
+        .pointColor(() => "#ff3b30").pointAltitude(0.05).pointRadius(0.6)
+        .onPolygonClick((f, ev, coords) => guess(coords))
+        .onGlobeClick((coords) => guess(coords));
+
+      world.globeMaterial().color.set("#1d4e89"); // ocean colour
+
+      function resize() { world.width(wrap.clientWidth).height(wrap.clientHeight); }
+      window.addEventListener("resize", resize); resize();
+
+      function ask() {
+        locked = false;
+        world.pointsData([]).polygonsData(geo.features);
+        document.getElementById("ask").replaceChildren(
+          el("div", { class: "muted" }, `Country ${i + 1} of 5${practice ? " · practice" : ""}`),
+          el("div", { class: "big" }, `Find: ${round[i].properties.name}`));
+        document.getElementById("feedback").replaceChildren();
+      }
+
+      function guess({ lat, lng }) {
+        if (locked || i >= round.length) return;
+        locked = true;
+        const target = round[i];
+        const dist = Math.round(distanceToCountry([lng, lat], target));
+        const p = dist === 0 ? 100 : Math.max(0, Math.round(100 - dist / 30));
+        total += p;
+        details.push(`${target.properties.name}: ${dist === 0 ? "bullseye" : `${dist} km away`}`);
+        document.getElementById("pts").textContent = `${total} pts`;
+        world.pointsData([{ lat, lng }]).polygonsData(geo.features);
+        world.pointOfView({ ...center(target), altitude: 2 }, 900);
+        document.getElementById("feedback").replaceChildren(el("div", { class: "card row", style: "justify-content:space-between" },
+          el("div", {}, el("div", { class: "big" }, dist === 0 ? "Bullseye! 🎯" : `${dist.toLocaleString()} km away`),
+            el("div", { class: "muted" }, `${target.properties.name} is shown in green`)),
+          el("div", { class: "row" }, el("div", { class: "score" }, `+${p}`),
+            el("button", { onclick: () => { i++; if (i < round.length) ask(); else end(); } }, i === 4 ? "Finish" : "Next →"))));
+      }
+
+      async function end() {
+        world.pauseAnimation();
+        box.replaceChildren(await finishGame("globe", total, 500, details));
+      }
+      ask();
+    }
+  </script>
+</body>
+</html>

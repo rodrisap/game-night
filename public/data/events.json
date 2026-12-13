@@ -1,0 +1,358 @@
+[
+{
+"e": "The first Moon landing (Apollo 11)",
+"y": 1969
+},
+{
+"e": "The Titanic sinks",
+"y": 1912
+},
+{
+"e": "The Berlin Wall falls",
+"y": 1989
+},
+{
+"e": "Christopher Columbus reaches the Americas",
+"y": 1492
+},
+{
+"e": "The Wright brothers make the first powered airplane flight",
+"y": 1903
+},
+{
+"e": "The first iPhone goes on sale",
+"y": 2007
+},
+{
+"e": "The US Declaration of Independence is signed",
+"y": 1776
+},
+{
+"e": "World War I begins",
+"y": 1914
+},
+{
+"e": "World War II ends",
+"y": 1945
+},
+{
+"e": "The French Revolution begins with the storming of the Bastille",
+"y": 1789
+},
+{
+"e": "Yuri Gagarin becomes the first human in space",
+"y": 1961
+},
+{
+"e": "The Eiffel Tower opens in Paris",
+"y": 1889
+},
+{
+"e": "Disneyland opens in California",
+"y": 1955
+},
+{
+"e": "The first Harry Potter book is published",
+"y": 1997
+},
+{
+"e": "Google is founded",
+"y": 1998
+},
+{
+"e": "Facebook is launched",
+"y": 2004
+},
+{
+"e": "YouTube is launched",
+"y": 2005
+},
+{
+"e": "The Soviet Union dissolves",
+"y": 1991
+},
+{
+"e": "Nelson Mandela becomes President of South Africa",
+"y": 1994
+},
+{
+"e": "The Euro coins and banknotes enter circulation",
+"y": 2002
+},
+{
+"e": "Martin Luther King Jr. gives his 'I Have a Dream' speech",
+"y": 1963
+},
+{
+"e": "The first FIFA World Cup is held, in Uruguay",
+"y": 1930
+},
+{
+"e": "Barcelona hosts the Summer Olympics",
+"y": 1992
+},
+{
+"e": "Leonardo da Vinci starts painting the Mona Lisa (approximately)",
+"y": 1503
+},
+{
+"e": "Gutenberg's printing press Bible is completed (approximately)",
+"y": 1455
+},
+{
+"e": "The Great Fire of London",
+"y": 1666
+},
+{
+"e": "Isaac Newton publishes his laws of motion (Principia)",
+"y": 1687
+},
+{
+"e": "Charles Darwin publishes 'On the Origin of Species'",
+"y": 1859
+},
+{
+"e": "Abraham Lincoln is assassinated",
+"y": 1865
+},
+{
+"e": "The Panama Canal opens",
+"y": 1914
+},
+{
+"e": "Penicillin is discovered by Alexander Fleming",
+"y": 1928
+},
+{
+"e": "The Wall Street stock market crash starts the Great Depression",
+"y": 1929
+},
+{
+"e": "Mount Vesuvius erupts and buries Pompeii",
+"y": 79
+},
+{
+"e": "The Battle of Hastings",
+"y": 1066
+},
+{
+"e": "The Magna Carta is sealed in England",
+"y": 1215
+},
+{
+"e": "The Chernobyl nuclear disaster",
+"y": 1986
+},
+{
+"e": "The first Star Wars movie is released",
+"y": 1977
+},
+{
+"e": "The first Toy Story movie is released",
+"y": 1995
+},
+{
+"e": "The Beatles release their first single 'Love Me Do'",
+"y": 1962
+},
+{
+"e": "Michael Jackson releases 'Thriller'",
+"y": 1982
+},
+{
+"e": "The World Wide Web is invented by Tim Berners-Lee",
+"y": 1989
+},
+{
+"e": "The first Nintendo Game Boy is released in Japan",
+"y": 1989
+},
+{
+"e": "Minecraft is first made public",
+"y": 2009
+},
+{
+"e": "Fortnite Battle Royale is released",
+"y": 2017
+},
+{
+"e": "The COVID-19 pandemic is declared by the WHO",
+"y": 2020
+},
+{
+"e": "Barack Obama is first elected US President",
+"y": 2008
+},
+{
+"e": "The September 11 attacks in the USA",
+"y": 2001
+},
+{
+"e": "The Channel Tunnel between England and France opens",
+"y": 1994
+},
+{
+"e": "Spain wins its first FIFA World Cup",
+"y": 2010
+},
+{
+"e": "Argentina wins the World Cup in Qatar",
+"y": 2022
+},
+{
+"e": "Usain Bolt sets the 100m world record of 9.58 seconds",
+"y": 2009
+},
+{
+"e": "Queen Elizabeth II dies",
+"y": 2022
+},
+{
+"e": "Queen Elizabeth II is crowned",
+"y": 1953
+},
+{
+"e": "Albert Einstein publishes his special theory of relativity",
+"y": 1905
+},
+{
+"e": "The first modern Olympic Games are held in Athens",
+"y": 1896
+},
+{
+"e": "The Statue of Liberty is dedicated in New York",
+"y": 1886
+},
+{
+"e": "Alexander Graham Bell patents the telephone",
+"y": 1876
+},
+{
+"e": "Thomas Edison demonstrates his light bulb (patented the next year)",
+"y": 1879
+},
+{
+"e": "The Hubble Space Telescope is launched",
+"y": 1990
+},
+{
+"e": "Pluto is reclassified as a dwarf planet",
+"y": 2006
+},
+{
+"e": "Spotify is launched",
+"y": 2008
+},
+{
+"e": "Netflix starts its streaming service",
+"y": 2007
+},
+{
+"e": "The first Pokémon games are released in Japan",
+"y": 1996
+},
+{
+"e": "Mickey Mouse first appears in 'Steamboat Willie'",
+"y": 1928
+},
+{
+"e": "The Golden Gate Bridge opens",
+"y": 1937
+},
+{
+"e": "Mount Everest is first climbed by Hillary and Norgay",
+"y": 1953
+},
+{
+"e": "Women get the vote in the United Kingdom on equal terms with men",
+"y": 1928
+},
+{
+"e": "The Spanish Constitution is approved",
+"y": 1978
+},
+{
+"e": "India gains independence from Britain",
+"y": 1947
+},
+{
+"e": "The Concorde jet makes its last commercial flight",
+"y": 2003
+},
+{
+"e": "Tutankhamun's tomb is discovered by Howard Carter",
+"y": 1922
+},
+{
+"e": "Marco Polo returns to Venice from his travels in Asia",
+"y": 1295
+},
+{
+"e": "The Western Roman Empire falls",
+"y": 476
+},
+{
+"e": "Constantinople falls to the Ottoman Empire",
+"y": 1453
+},
+{
+"e": "Galileo first observes Jupiter's moons through his telescope",
+"y": 1610
+},
+{
+"e": "The first Super Mario Bros. game is released",
+"y": 1985
+},
+{
+"e": "The Lion King (animated movie) is released",
+"y": 1994
+},
+{
+"e": "Frozen (the Disney movie) is released",
+"y": 2013
+},
+{
+"e": "ChatGPT is released to the public",
+"y": 2022
+},
+{
+"e": "The Apollo 13 accident ('Houston, we've had a problem')",
+"y": 1970
+},
+{
+"e": "The Sputnik 1 satellite is launched",
+"y": 1957
+},
+{
+"e": "The Space Shuttle Challenger disaster",
+"y": 1986
+},
+{
+"e": "The first Tour de France is held",
+"y": 1903
+},
+{
+"e": "The Sydney Opera House opens",
+"y": 1973
+},
+{
+"e": "Hurricane Katrina hits New Orleans",
+"y": 2005
+},
+{
+"e": "The Indian Ocean tsunami",
+"y": 2004
+},
+{
+"e": "Bitcoin is created",
+"y": 2009
+},
+{
+"e": "The Nintendo Switch is released",
+"y": 2017
+},
+{
+"e": "Lionel Messi makes his first-team debut for FC Barcelona",
+"y": 2004
+}
+]
